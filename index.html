@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prop Firm Analysis Engine</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#1a1a1a;background:#f5f5f2;padding:2rem}
+.engine{padding:1.5rem 0;max-width:860px;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem}
+.logo{width:32px;height:32px;border-radius:8px;background:#1D9E75;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:18px;height:18px;fill:#fff}
+h1{font-size:18px;font-weight:500;color:#1a1a1a}
+h1 span{font-size:13px;font-weight:400;color:#888;margin-left:8px}
+.upload-zone{border:1px dashed #ccc;border-radius:12px;padding:2.5rem;text-align:center;cursor:pointer;transition:all .2s;background:#fafaf8;position:relative}
+.upload-zone:hover{border-color:#1D9E75;background:#fff}
+.upload-zone.dragging{border-color:#1D9E75;background:#E1F5EE}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{width:40px;height:40px;margin:0 auto 12px;background:#fff;border:0.5px solid #e0e0e0;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.upload-zone p{font-size:13px;color:#888;margin-top:4px}
+.upload-zone strong{font-size:14px;font-weight:500;color:#1a1a1a}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:0.5px solid #ccc;background:transparent;cursor:pointer;font-size:13px;font-weight:500;color:#1a1a1a;transition:all .15s}
+.btn:hover{background:#f0f0ee}
+.btn-green{background:#1D9E75;border-color:#1D9E75;color:#fff}
+.btn-green:hover{background:#0F6E56;border-color:#0F6E56;color:#fff}
+.section{margin-top:1.5rem}
+.section-title{font-size:12px;font-weight:500;color:#888;letter-spacing:.04em;text-transform:uppercase;margin-bottom:10px}
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.metric{background:#f0f0ee;border-radius:8px;padding:12px 14px}
+.metric-label{font-size:11px;color:#888;margin-bottom:4px}
+.metric-value{font-size:20px;font-weight:500;color:#1a1a1a}
+.metric-sub{font-size:11px;color:#888;margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-green{background:#E1F5EE;color:#085041}
+.badge-red{background:#FCEBEB;color:#501313}
+.badge-amber{background:#FAEEDA;color:#412402}
+.badge-gray{background:#F1EFE8;color:#2C2C2A}
+.badge-blue{background:#E6F1FB;color:#042C53}
+.badge-coral{background:#FAECE7;color:#4A1B0C}
+.results-list{display:flex;flex-direction:column;gap:10px}
+.firm-card{background:#fff;border:0.5px solid #e0e0e0;border-radius:12px;padding:1rem 1.25rem;transition:border-color .2s}
+.firm-card:hover{border-color:#ccc}
+.firm-card.rank-1{border-left:3px solid #1D9E75}
+.firm-card.rank-2{border-left:3px solid #5DCAA5}
+.firm-card.rank-3{border-left:3px solid #9FE1CB}
+.firm-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rank-badge{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0}
+.rank-1 .rank-badge{background:#1D9E75;color:#fff}
+.rank-2 .rank-badge{background:#5DCAA5;color:#085041}
+.rank-3 .rank-badge{background:#9FE1CB;color:#085041}
+.rank-4 .rank-badge,.rank-5 .rank-badge{background:#f0f0ee;color:#888}
+.firm-name{font-size:15px;font-weight:500;flex:1}
+.score-bar-wrap{background:#f0f0ee;border-radius:4px;height:6px;flex:1;overflow:hidden;min-width:80px}
+.score-bar{height:100%;border-radius:4px;transition:width .5s ease}
+.firm-details{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.firm-explanation{font-size:12px;color:#888;line-height:1.6;padding-top:10px;border-top:0.5px solid #e8e8e8}
+.style-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.log{background:#f0f0ee;border-radius:8px;padding:12px;font-family:'Courier New',monospace;font-size:12px;line-height:1.8;max-height:200px;overflow-y:auto;color:#888}
+.log .ok{color:#0F6E56}
+.log .warn{color:#854F0B}
+.log .err{color:#A32D2D}
+.log .info{color:#185FA5}
+.divider{height:0.5px;background:#e8e8e8;margin:1.5rem 0}
+.sample-btn{font-size:12px;color:#185FA5;cursor:pointer;background:none;border:none;padding:0;text-decoration:underline;text-underline-offset:2px}
+.progress-wrap{display:none;margin-top:1rem}
+.progress-wrap.show{display:block}
+.progress-bar{height:3px;border-radius:2px;background:#e8e8e8;overflow:hidden}
+.progress-fill{height:100%;background:#1D9E75;transition:width .4s ease;width:0}
+.progress-label{font-size:12px;color:#888;margin-top:6px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:6px 10px;background:#f0f0ee;font-weight:500;color:#888;border-bottom:0.5px solid #e0e0e0}
+td{padding:6px 10px;border-bottom:0.5px solid #e8e8e8;color:#1a1a1a}
+tr:last-child td{border-bottom:none}
+</style>
+</head>
+<body>
+<div class="engine">
+  <div class="topbar">
+    <div class="logo">
+      <svg viewBox="0 0 20 20"><path d="M3 10l7-7 7 7M5 8v8h4v-4h2v4h4V8"/></svg>
+    </div>
+    <h1>Prop Firm Analysis Engine <span>MQL5 Trade Export Analyzer</span></h1>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;background:#f0f0ee;border-radius:10px;padding:10px 14px">
+    <label for="accountSize" style="font-size:13px;color:#888;white-space:nowrap;font-weight:500">Account size (USD)</label>
+    <input id="accountSize" type="number" value="10000" min="1000" step="1000" style="width:120px;padding:5px 10px;border-radius:6px;border:0.5px solid #ccc;font-size:13px;background:#fff">
+    <span style="font-size:12px;color:#aaa">Used to convert DD% and daily loss% against each firm's limits</span>
+  </div>
+
+  <div class="upload-zone" id="dropzone">
+    <input type="file" id="fileInput" accept=".txt,.csv">
+    <div class="upload-icon">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13V4M6 8l4-4 4 4M4 14v1a2 2 0 002 2h8a2 2 0 002-2v-1"/></svg>
+    </div>
+    <strong>Drop your MQL5 .txt export here</strong>
+    <p>or click to browse &nbsp;·&nbsp; <button class="sample-btn" onclick="loadSample(event)">load sample data</button></p>
+    <p style="margin-top:8px;font-size:11px;color:#aaa">Format: Ticket,Symbol,Type,Lot,OpenPrice,ClosePrice,Profit,OpenTime,CloseTime</p>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <p class="progress-label" id="progressLabel">Parsing trades...</p>
+  </div>
+
+  <div id="results" style="display:none">
+    <div class="divider"></div>
+    <div class="section">
+      <p class="section-title">Trader profile</p>
+      <div class="metrics-grid" id="metricsGrid"></div>
+    </div>
+    <div class="section">
+      <p class="section-title">Detected trading style</p>
+      <div class="style-tags" id="styleTags"></div>
+    </div>
+    <div class="section">
+      <p class="section-title">Analysis log</p>
+      <div class="log" id="logBox"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <p class="section-title">Top matching prop firms</p>
+      <div class="results-list" id="firmsList"></div>
+    </div>
+    <div class="section" style="margin-top:1.5rem">
+      <p class="section-title">Trade summary (first 10 trades)</p>
+      <div class="table-wrap">
+        <table id="tradeTable">
+          <thead><tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Lot</th><th>Open</th><th>Close</th><th>Profit</th><th>Duration</th></tr></thead>
+          <tbody id="tradeBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:1.5rem;text-align:center">
+      <button class="btn" onclick="resetApp()">Analyze another file</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROP_FIRMS=[
+  {name:"FTMO",maxDD:10,ddType:"relative",dailyLimit:5,grid:false,martingale:false,hedging:true,weekend:true,desc:"Industry standard. Strict martingale and grid ban. Hedging allowed between accounts."},
+  {name:"MyForexFunds",maxDD:12,ddType:"relative",dailyLimit:5,grid:false,martingale:false,hedging:true,weekend:true,desc:"Generous drawdown. No martingale or grid. Allows hedging. Popular for swing traders."},
+  {name:"The Funded Trader",maxDD:10,ddType:"trailing",dailyLimit:5,grid:true,martingale:false,hedging:true,weekend:true,desc:"Allows grid strategies. No martingale. Trailing DD requires careful management."},
+  {name:"True Forex Funds",maxDD:10,ddType:"relative",dailyLimit:5,grid:false,martingale:false,hedging:true,weekend:false,desc:"No weekend holding. Conservative rules. Good for intraday traders only."},
+  {name:"Surge Trader",maxDD:8,ddType:"absolute",dailyLimit:4,grid:false,martingale:false,hedging:false,weekend:false,desc:"Tightest rules. No hedging, no weekend, no grid. Pure directional traders only."},
+  {name:"Apex Trader Funding",maxDD:6,ddType:"trailing",dailyLimit:3,grid:false,martingale:false,hedging:false,weekend:true,desc:"Futures focus, trailing DD. Very tight daily limit. Clean strategy required."},
+  {name:"E8 Funding",maxDD:8,ddType:"relative",dailyLimit:4,grid:true,martingale:false,hedging:true,weekend:true,desc:"Allows grid and hedging. No martingale. Weekend holding permitted."},
+  {name:"Funder Trading",maxDD:10,ddType:"relative",dailyLimit:5,grid:true,martingale:true,hedging:true,weekend:true,desc:"Most permissive. Allows grid, martingale, hedging, and weekend holding."},
+  {name:"Audacity Capital",maxDD:10,ddType:"absolute",dailyLimit:5,grid:false,martingale:false,hedging:true,weekend:false,desc:"No weekend holding. Hedging allowed. Good for disciplined day traders."},
+  {name:"City Traders Imperium",maxDD:10,ddType:"relative",dailyLimit:5,grid:false,martingale:false,hedging:true,weekend:true,desc:"Swing-friendly. Weekend holding OK. No exotic strategies."}
+];
+
+let logs=[];
+function log(msg,type="info"){logs.push({msg,type})}
+
+function parseTrades(text){
+  const lines=text.trim().split('\n').filter(l=>l.trim()&&!l.startsWith('#')&&!l.toLowerCase().startsWith('ticket'));
+  const trades=[];
+  for(const line of lines){
+    const parts=line.split(',');
+    if(parts.length<9)continue;
+    const[ticket,symbol,type,lot,openP,closeP,profit,openT,closeT]=parts.map(p=>p.trim());
+    trades.push({ticket:parseInt(ticket)||0,symbol,type:type.toUpperCase(),lot:parseFloat(lot)||0,openPrice:parseFloat(openP)||0,closePrice:parseFloat(closeP)||0,profit:parseFloat(profit)||0,openTime:new Date(openT),closeTime:new Date(closeT)});
+  }
+  return trades.filter(t=>!isNaN(t.openTime.getTime()));
+}
+
+function detectStyles(trades){
+  const result={grid:false,martingale:false,hedging:false,weekendHold:false};
+  const bySymbol={};
+  for(const t of trades){if(!bySymbol[t.symbol])bySymbol[t.symbol]=[];bySymbol[t.symbol].push(t)}
+  for(const sym in bySymbol){
+    const ts=bySymbol[sym].sort((a,b)=>a.openTime-b.openTime);
+    for(let i=0;i<ts.length-1;i++){const a=ts[i],b=ts[i+1];if(Math.abs(a.openTime-b.openTime)<60000&&a.type!==b.type){result.hedging=true;break}}
+    const lots=ts.map(t=>t.lot);
+    let doublings=0;
+    for(let i=1;i<lots.length;i++){if(lots[i]>=lots[i-1]*1.8&&lots[i]<=lots[i-1]*2.2)doublings++}
+    if(doublings>=2)result.martingale=true;
+    if(ts.length>=4){let gridCount=0;for(let i=1;i<ts.length;i++){const pd=Math.abs(ts[i].openPrice-ts[i-1].openPrice),rd=Math.abs(ts[1].openPrice-ts[0].openPrice);if(rd>0&&Math.abs(pd-rd)/rd<0.2)gridCount++}if(gridCount>=3)result.grid=true}
+  }
+  for(const t of trades){
+    const open=t.openTime,close=t.closeTime;
+    const closeDay=close.getDay();
+    if(open.getDay()===5&&close>new Date(open.getFullYear(),open.getMonth(),open.getDate()+2))result.weekendHold=true;
+    if(closeDay===6||closeDay===0)result.weekendHold=true;
+  }
+  return result;
+}
+
+function calcMetrics(trades,accountSize){
+  let runningBalance=0,peak=0,maxDDAmt=0,dailyPnL={};
+  for(const t of trades){
+    runningBalance+=t.profit;
+    if(runningBalance>peak)peak=runningBalance;
+    const ddAmt=peak-runningBalance;
+    if(ddAmt>maxDDAmt)maxDDAmt=ddAmt;
+    const day=t.closeTime.toISOString().slice(0,10);
+    dailyPnL[day]=(dailyPnL[day]||0)+t.profit;
+  }
+  // Express DD as % of account size
+  const maxDD=accountSize>0?(maxDDAmt/accountSize)*100:0;
+  const totalProfit=trades.reduce((s,t)=>s+t.profit,0);
+  const wins=trades.filter(t=>t.profit>0);
+  const winRate=trades.length>0?wins.length/trades.length*100:0;
+  const dailyLosses=Object.values(dailyPnL).filter(v=>v<0).map(v=>Math.abs(v));
+  const maxDailyLoss=dailyLosses.length>0?Math.max(...dailyLosses):0;
+  const avgWin=wins.length>0?wins.reduce((s,t)=>s+t.profit,0)/wins.length:0;
+  const losers=trades.filter(t=>t.profit<0);
+  const avgLoss=losers.length>0?losers.reduce((s,t)=>s+t.profit,0)/losers.length:0;
+  return{maxDD,maxDDAmt,totalProfit,winRate,maxDailyLoss,dailyPnL,avgWin,avgLoss,tradeCount:trades.length};
+}
+
+function simulateViolations(trades,firm,accountSize){
+  let runningBalance=0,peak=0,violations=[];
+  const dailyPnL={};
+  const ddLimit=accountSize*(firm.maxDD/100);
+  const dailyLimit=accountSize*(firm.dailyLimit/100);
+  for(const t of trades){
+    runningBalance+=t.profit;
+    if(runningBalance>peak)peak=runningBalance;
+    const drawdownAmt=peak-runningBalance;
+    if(drawdownAmt>ddLimit){violations.push(`Max DD breached: $${drawdownAmt.toFixed(0)} > $${ddLimit.toFixed(0)} (${firm.maxDD}%)`);break}
+    const day=t.closeTime.toISOString().slice(0,10);
+    dailyPnL[day]=(dailyPnL[day]||0)+t.profit;
+  }
+  for(const[day,pnl] of Object.entries(dailyPnL)){
+    if(pnl<0&&Math.abs(pnl)>dailyLimit)violations.push(`Daily limit breached on ${day}: $${Math.abs(pnl).toFixed(0)} > $${dailyLimit.toFixed(0)}`);
+  }
+  return violations;
+}
+
+function scoreFirm(firm,metrics,styles,accountSize){
+  let score=100;const hard=[],soft=[];
+
+  // Hard bans — immediate disqualify
+  if(styles.martingale&&!firm.martingale){hard.push("Martingale banned");score=0}
+  if(styles.grid&&!firm.grid){hard.push("Grid banned");score=0}
+  if(styles.weekendHold&&!firm.weekend){hard.push("Weekend holding banned");score=0}
+  if(score===0)return{score:0,hard,soft,riskLevel:"DISQUALIFIED"};
+
+  // Drawdown safety — compare trader's max DD % vs firm's limit %
+  const ddMargin=firm.maxDD-metrics.maxDD;
+  if(ddMargin<=0){score-=40;soft.push(`DD exceeds firm limit! (${metrics.maxDD.toFixed(1)}% vs ${firm.maxDD}% max)`)}
+  else if(ddMargin<1){score-=30;soft.push(`DD within 1% of limit (${ddMargin.toFixed(1)}% margin)`)}
+  else if(ddMargin<2){score-=20;soft.push(`DD margin tight: ${ddMargin.toFixed(1)}%`)}
+  else if(ddMargin<4){score-=10;soft.push(`DD margin moderate: ${ddMargin.toFixed(1)}%`)}
+  else if(ddMargin<6){score-=3}
+  // ddMargin >= 6: no penalty, comfortable headroom
+
+  // Daily loss safety — compare trader's max daily loss $ vs firm's daily limit $
+  const firmDailyLimitAmt=accountSize*(firm.dailyLimit/100);
+  const dailyRatio=metrics.maxDailyLoss/firmDailyLimitAmt;
+  if(dailyRatio>1){score-=30;soft.push(`Daily loss exceeds limit (${(dailyRatio*100).toFixed(0)}% of limit used)`)}
+  else if(dailyRatio>0.85){score-=20;soft.push(`Daily loss at ${(dailyRatio*100).toFixed(0)}% of limit`)}
+  else if(dailyRatio>0.65){score-=10;soft.push(`Daily loss at ${(dailyRatio*100).toFixed(0)}% of limit`)}
+  else if(dailyRatio>0.4){score-=4}
+  // below 40%: no penalty
+
+  // Strategy compatibility soft penalties
+  if(styles.hedging&&!firm.hedging){score-=12;soft.push("Hedging not allowed")}
+
+  // Bonus: more permissive firms get a small bonus for matching allowed styles
+  if(styles.grid&&firm.grid)score+=3;
+  if(styles.martingale&&firm.martingale)score+=5;
+  if(styles.hedging&&firm.hedging)score+=3;
+  if(styles.weekendHold&&firm.weekend)score+=3;
+
+  score=Math.max(1,Math.min(100,Math.round(score)));
+  const riskLevel=score>=75?"LOW RISK":score>=50?"MEDIUM RISK":score>=25?"HIGH RISK":"VERY HIGH";
+  return{score,hard,soft,riskLevel};
+}
+
+function getRiskBadgeClass(level){
+  if(level==="LOW RISK")return"badge-green";
+  if(level==="MEDIUM RISK")return"badge-amber";
+  if(level==="HIGH RISK")return"badge-coral";
+  return"badge-red";
+}
+function getScoreColor(score){
+  if(score>=75)return"#1D9E75";
+  if(score>=50)return"#EF9F27";
+  if(score>=25)return"#D85A30";
+  return"#E24B4A";
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+async function analyze(trades){
+  const prog=document.getElementById('progressFill');
+  const progLabel=document.getElementById('progressLabel');
+  function setProgress(pct,label){prog.style.width=pct+'%';progLabel.textContent=label}
+  document.getElementById('progressWrap').classList.add('show');
+  logs=[];
+  const accountSize=parseFloat(document.getElementById('accountSize').value)||10000;
+  log(`Account size: $${accountSize.toLocaleString()}`,'info');
+  setProgress(20,'Parsing trades...');await sleep(300);
+  log(`Loaded ${trades.length} trades`,'ok');
+  setProgress(40,'Detecting trading style...');await sleep(300);
+  const styles=detectStyles(trades);
+  log(`Grid detected: ${styles.grid}`);log(`Martingale detected: ${styles.martingale}`);log(`Hedging detected: ${styles.hedging}`);log(`Weekend holding detected: ${styles.weekendHold}`);
+  setProgress(60,'Calculating risk metrics...');await sleep(300);
+  const metrics=calcMetrics(trades,accountSize);
+  log(`Max drawdown: ${metrics.maxDD.toFixed(2)}% ($${metrics.maxDDAmt.toFixed(2)})`,'warn');
+  log(`Max daily loss: $${metrics.maxDailyLoss.toFixed(2)} (${(metrics.maxDailyLoss/accountSize*100).toFixed(2)}% of account)`,'warn');
+  log(`Win rate: ${metrics.winRate.toFixed(1)}%`,'info');log(`Total P&L: $${metrics.totalProfit.toFixed(2)}`,'info');
+  setProgress(80,'Scoring all prop firms...');await sleep(400);
+  const scoredFirms=PROP_FIRMS.map(firm=>{
+    const violations=simulateViolations(trades,firm,accountSize);
+    const{score,hard,soft,riskLevel}=scoreFirm(firm,metrics,styles,accountSize);
+    log(`${firm.name}: score ${score} (${riskLevel})`);
+    return{...firm,score,hard,soft,riskLevel,violations};
+  }).sort((a,b)=>b.score-a.score);
+  setProgress(100,'Complete!');await sleep(200);
+  document.getElementById('progressWrap').classList.remove('show');
+  document.getElementById('results').style.display='block';
+  renderMetrics(metrics,accountSize);renderStyleTags(styles);renderLog();renderFirms(scoredFirms.slice(0,5));renderTradeTable(trades.slice(0,10));
+}
+
+function renderMetrics(m,accountSize){
+  const grid=document.getElementById('metricsGrid');
+  const dailyPct=(m.maxDailyLoss/accountSize*100).toFixed(2);
+  const items=[
+    {label:'Max drawdown',value:m.maxDD.toFixed(2)+'%',sub:`$${m.maxDDAmt.toFixed(2)} of $${accountSize.toLocaleString()}`},
+    {label:'Max daily loss',value:'$'+m.maxDailyLoss.toFixed(2),sub:`${dailyPct}% of account`},
+    {label:'Win rate',value:m.winRate.toFixed(1)+'%',sub:`${m.tradeCount} trades`},
+    {label:'Total P&L',value:(m.totalProfit>=0?'+':'')+m.totalProfit.toFixed(2),sub:'net profit ($)'},
+    {label:'Avg win',value:'$'+m.avgWin.toFixed(2),sub:'per winning trade'},
+    {label:'Avg loss',value:'$'+Math.abs(m.avgLoss).toFixed(2),sub:'per losing trade'}
+  ];
+  grid.innerHTML=items.map(i=>`<div class="metric"><div class="metric-label">${i.label}</div><div class="metric-value">${i.value}</div><div class="metric-sub">${i.sub}</div></div>`).join('');
+}
+
+function renderStyleTags(s){
+  const el=document.getElementById('styleTags');
+  const tags=[{label:'Grid',detected:s.grid},{label:'Martingale',detected:s.martingale},{label:'Hedging',detected:s.hedging},{label:'Weekend holding',detected:s.weekendHold}];
+  el.innerHTML=tags.map(t=>`<span class="badge ${t.detected?'badge-amber':'badge-green'}">${t.detected?'✓':'–'} ${t.label}</span>`).join('');
+}
+
+function renderLog(){
+  const box=document.getElementById('logBox');
+  box.innerHTML=logs.map(l=>`<div class="${l.type}">&gt; ${l.msg}</div>`).join('');
+}
+
+function renderFirms(firms){
+  const list=document.getElementById('firmsList');
+  list.innerHTML=firms.map((f,i)=>{
+    const rank=i+1;
+    const issues=[...f.hard,...f.soft,...f.violations.slice(0,2)];
+    return`<div class="firm-card rank-${rank}">
+      <div class="firm-header">
+        <div class="rank-badge">${rank}</div>
+        <span class="firm-name">${f.name}</span>
+        <span class="badge ${getRiskBadgeClass(f.riskLevel)}" style="flex-shrink:0">${f.riskLevel}</span>
+        <span style="font-size:14px;font-weight:500;min-width:36px;text-align:right">${f.score}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div class="score-bar-wrap"><div class="score-bar" style="width:${f.score}%;background:${getScoreColor(f.score)}"></div></div>
+        <span style="font-size:11px;color:#888">score</span>
+      </div>
+      <div class="firm-details">
+        <span class="badge badge-gray">Max DD: ${f.maxDD}% (${f.ddType})</span>
+        <span class="badge badge-gray">Daily: ${f.dailyLimit}%</span>
+        ${f.grid?'<span class="badge badge-green">Grid OK</span>':''}
+        ${f.martingale?'<span class="badge badge-green">Martingale OK</span>':''}
+        ${f.hedging?'<span class="badge badge-blue">Hedging OK</span>':''}
+        ${f.weekend?'<span class="badge badge-blue">Weekend OK</span>':''}
+      </div>
+      ${issues.length>0?`<div class="firm-explanation"><strong style="color:#1a1a1a;font-size:12px">Notes:</strong> ${issues.join(' · ')}</div>`:''}
+      <div class="firm-explanation">${f.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTradeTable(trades){
+  const body=document.getElementById('tradeBody');
+  body.innerHTML=trades.map(t=>{
+    const dur=Math.round((t.closeTime-t.openTime)/60000);
+    const pcolor=t.profit>=0?'#0F6E56':'#A32D2D';
+    return`<tr><td>${t.ticket}</td><td>${t.symbol}</td><td><span class="badge ${t.type==='BUY'?'badge-blue':'badge-red'}">${t.type}</span></td><td>${t.lot.toFixed(2)}</td><td>${t.openPrice.toFixed(5)}</td><td>${t.closePrice.toFixed(5)}</td><td style="color:${pcolor}">${t.profit>=0?'+':''}${t.profit.toFixed(2)}</td><td>${dur<60?dur+'m':Math.floor(dur/60)+'h '+dur%60+'m'}</td></tr>`;
+  }).join('');
+}
+
+function resetApp(){
+  document.getElementById('results').style.display='none';
+  document.getElementById('progressWrap').classList.remove('show');
+  document.getElementById('fileInput').value='';
+  logs=[];
+}
+
+function loadSample(e){
+  e.stopPropagation();
+  const sampleData=`100001,EURUSD,BUY,0.10,1.08500,1.08750,25.00,2024-01-02 09:00,2024-01-02 11:30
+100002,EURUSD,SELL,0.10,1.08750,1.08600,15.00,2024-01-02 12:00,2024-01-02 14:00
+100003,GBPUSD,BUY,0.20,1.27000,1.26800,-40.00,2024-01-03 09:00,2024-01-03 15:00
+100004,GBPUSD,BUY,0.40,1.26800,1.26600,-80.00,2024-01-03 15:30,2024-01-03 17:00
+100005,GBPUSD,BUY,0.80,1.26600,1.27200,480.00,2024-01-04 09:00,2024-01-04 12:00
+100006,EURUSD,BUY,0.10,1.08200,1.08200,0.00,2024-01-05 09:00,2024-01-05 09:05
+100007,EURUSD,SELL,0.10,1.08200,1.08200,0.00,2024-01-05 09:00,2024-01-05 09:05
+100008,XAUUSD,BUY,0.05,2020.00,2025.00,25.00,2024-01-05 22:00,2024-01-07 10:00
+100009,USDJPY,SELL,0.10,148.50,148.20,20.00,2024-01-08 08:00,2024-01-08 12:00
+100010,USDJPY,BUY,0.10,148.20,148.60,40.00,2024-01-08 08:05,2024-01-08 14:00
+100011,EURUSD,BUY,0.10,1.08400,1.08600,20.00,2024-01-09 09:00,2024-01-09 15:00
+100012,EURUSD,BUY,0.10,1.08600,1.08800,20.00,2024-01-09 16:00,2024-01-09 17:00
+100013,EURUSD,BUY,0.10,1.08800,1.08500,-30.00,2024-01-10 09:00,2024-01-10 14:00
+100014,GBPJPY,BUY,0.15,188.00,188.50,75.00,2024-01-11 09:00,2024-01-11 16:00
+100015,GBPJPY,SELL,0.15,188.50,188.20,45.00,2024-01-12 09:00,2024-01-12 12:00`;
+  const trades=parseTrades(sampleData);
+  if(trades.length>0)analyze(trades);
+}
+
+document.getElementById('fileInput').addEventListener('change',function(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=evt=>{const trades=parseTrades(evt.target.result);if(trades.length===0){alert('No valid trades found. Check the format.');return}analyze(trades)};
+  reader.readAsText(file);
+});
+
+const dz=document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragging')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragging'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('dragging');
+  const file=e.dataTransfer.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=evt=>{const trades=parseTrades(evt.target.result);if(trades.length>0)analyze(trades)};
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
